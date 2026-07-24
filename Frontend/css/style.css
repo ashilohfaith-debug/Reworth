@@ -672,6 +672,13 @@ html[data-theme="dark"] .auth-switch a { color: var(--blue-400); }
   transition: transform .2s ease;
 }
 .gemini-fab:hover { transform: scale(1.1); }
+.gemini-fab.needs-key {
+  animation: fabPulse 1.8s ease-in-out infinite;
+}
+@keyframes fabPulse {
+  0%, 100% { box-shadow: var(--shadow-lg); }
+  50%       { box-shadow: 0 0 0 10px rgba(124,63,203,.25), var(--shadow-lg); }
+}
 
 /* ── Toast ── */
 .toast {

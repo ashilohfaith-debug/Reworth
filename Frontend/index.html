@@ -400,19 +400,20 @@
     <button class="gemini-sidebar-close" id="closeSidebar">✕</button>
     <div class="gemini-logo">🤖</div>
     <h3>Gemini AI Setup</h3>
-    <p>Paste your <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> API key to enable real AI waste detection.</p>
+    <p>To analyse a waste image, paste your free <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> API key below. The AI will then identify the item type (e.g. plastic bottle, metal can) and tell you exactly how to recycle it.</p>
     <div class="gemini-status" id="geminiStatus">
       <span class="status-dot" id="statusDot"></span>
       <span id="statusText">Checking…</span>
     </div>
     <form id="geminiKeyForm">
       <div class="form-field">
-        <label>API Key</label>
+        <label for="geminiKeyInput">API Key</label>
         <input type="password" id="geminiKeyInput" placeholder="AIza…" autocomplete="off">
+        <p class="field-hint">Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color:var(--blue-600)">aistudio.google.com</a></p>
       </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px">Save Key</button>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px">Save &amp; Analyse</button>
     </form>
-    <p class="gemini-note">The key is applied immediately for this session. Add it to your <code>.env</code> file for persistence.</p>
+    <p class="gemini-note">Your key is stored only in this browser tab's session memory — never sent to our servers. Close and reopen the tab to clear it.</p>
   </div>
 </div>
 

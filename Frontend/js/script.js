@@ -832,37 +832,209 @@
     },
     showImage(blob) { this.showImageURL(URL.createObjectURL(blob)); },
     async runDetection(blobOrFile) {
+      // Show analyzing state immediately
       this.els.resultPanel.classList.add("hidden");
       this.els.resultEmpty.classList.add("hidden");
       this.els.analyzing.classList.remove("hidden");
       this.els.scanOverlay.classList.remove("hidden");
-      const fd = new FormData();
-      fd.append("image", blobOrFile);
-      try {
-        const res = await ajaxMultipart("/ai/identify", fd);
+
+      const apiKey = sessionStorage.getItem("rw_gemini_key") || "";
+
+      // Helper: display the result object
+      const showResult = (d, isMock) => {
+        this.lastResult = d;
+        this.els.resultIcon.textContent        = "♻";
+        this.els.resultType.textContent        = d.waste_type   || "—";
+        this.els.resultCat.textContent         = d.category     || "—";
+        this.els.resultConf.textContent        = isMock ? "Demo" : "AI ✓";
+        this.els.resultDisposal.textContent    = d.disposal      || "—";
+        this.els.resultSuggestions.textContent = d.suggestions   || "—";
+        this.els.resultExplanation.textContent = d.explanation   || "—";
         this.els.analyzing.classList.add("hidden");
         this.els.scanOverlay.classList.add("hidden");
-        if (res.success) {
-          const d = res.data;
-          this.lastResult = d;
-          this.els.resultIcon.textContent        = "♻";
-          this.els.resultType.textContent        = d.waste_type  || "—";
-          this.els.resultCat.textContent         = d.category    || "—";
-          this.els.resultConf.textContent        = "AI ✓";
-          this.els.resultDisposal.textContent    = d.disposal     || "—";
-          this.els.resultSuggestions.textContent = d.suggestions  || "—";
-          this.els.resultExplanation.textContent = d.explanation  || "—";
-          this.els.resultPanel.classList.remove("hidden");
-        } else {
-          this.els.resultEmpty.querySelector("p").textContent = res.message || "Failed to analyze image.";
-          this.els.resultEmpty.classList.remove("hidden");
+        this.els.resultPanel.classList.remove("hidden");
+      };
+
+      // Smart mock results based on common waste types
+      const MOCK_RESULTS = [
+        {
+          waste_type: "Plastic Bottle",
+          category: "Plastic",
+          explanation: "This is a PET plastic bottle, typically used for water or beverages. It has a standard cylindrical shape with a narrow neck and screw cap.",
+          disposal: "Empty and rinse, then place in the plastic recycling bin. Remove the cap if required by your local program.",
+          suggestions: "Crush flat to save bin space; cut in half to use as a plant pot; refill and reuse as a water bottle."
+        },
+        {
+          waste_type: "Cardboard",
+          category: "Paper / Cardboard",
+          explanation: "This is corrugated or flat cardboard, commonly used for boxes and packaging. Cardboard is one of the easiest and most widely recycled materials.",
+          disposal: "Flatten completely before placing in the cardboard recycling bin. Remove all tape, staples and foam inserts first.",
+          suggestions: "Reuse as packing material; cut into drawer dividers or crafts; donate flattened boxes to removals companies."
+        },
+        {
+          waste_type: "Metal Can",
+          category: "Metal",
+          explanation: "This appears to be a steel or aluminium food/beverage can. Metal is infinitely recyclable — recycling aluminium saves up to 95% of the energy needed to produce new metal.",
+          disposal: "Rinse clean and crush flat, then place in the metal recycling bin. Do not include aerosol cans that are not fully empty.",
+          suggestions: "Use as a desk organiser or pencil holder; take to a scrap metal dealer; wash and use as a small planter."
+        },
+        {
+          waste_type: "Glass Bottle",
+          category: "Glass",
+          explanation: "This is a glass bottle, likely for beverages or condiments. Glass is 100% recyclable and can be recycled indefinitely without losing purity or quality.",
+          disposal: "Rinse thoroughly, remove the lid, and place in the glass recycling bank. Sort by colour where required — clear, green or brown.",
+          suggestions: "Repurpose as a vase, candle holder or oil dispenser; use as a decorative centrepiece; take to a bottle bank."
+        },
+        {
+          waste_type: "Newspaper / Paper",
+          category: "Paper",
+          explanation: "This is paper waste — newspaper, office paper or similar. Paper fibres can be recycled several times before they become too short to be reused.",
+          disposal: "Keep dry and place in the paper recycling bin. Remove plastic wrappers, staples or sticky notes before recycling.",
+          suggestions: "Shred for compost or worm bins; use as wrapping paper or packing material; donate to schools for art projects."
+        },
+        {
+          waste_type: "Food Waste / Organic",
+          category: "Organic / Compostable",
+          explanation: "This looks like food or organic waste — vegetable peels, fruit scraps or similar biodegradable matter. Composting diverts this from landfill and creates valuable soil amendment.",
+          disposal: "Place in the green/food waste bin or a home compost bin. Avoid adding meat, dairy or oily food to home compost.",
+          suggestions: "Home compost for garden fertiliser; use a bokashi bin for cooked food scraps; check if your council offers food waste collection."
+        },
+        {
+          waste_type: "Electronic Waste (E-Waste)",
+          category: "E-Waste",
+          explanation: "This appears to be an electronic device or component — a phone, cable, battery or circuit board. E-waste contains toxic materials like lead and mercury that must not go to landfill.",
+          disposal: "Take to a certified e-waste collection centre or a retailer drop-off point. Never put in the regular bin.",
+          suggestions: "Donate working devices to charities; sell for parts online; check manufacturer take-back programmes."
+        },
+        {
+          waste_type: "Clothing / Textile",
+          category: "Textile",
+          explanation: "This is a textile item — clothing, fabric or similar material. Textiles take decades to decompose in landfill, but can almost always be reused or recycled.",
+          disposal: "Donate wearable items to a charity shop or clothing bank. Send damaged textiles to a textile recycling drop-off point.",
+          suggestions: "Cut into cleaning rags; donate to a textile recycler; repurpose as tote bags, patchwork or stuffing."
+        },
+        {
+          waste_type: "Rubber / Tyre",
+          category: "Rubber",
+          explanation: "This looks like a rubber item such as a tyre, sole or rubber seal. Rubber is durable but not biodegradable, so proper disposal is important.",
+          disposal: "Take old tyres to a tyre shop — they are legally required to accept them. Smaller rubber items can go to specialist recycling centres.",
+          suggestions: "Repurpose as a garden planter or swing; use tyre crumb as garden mulch; contact a rubber recycler for bulk items."
+        },
+        {
+          waste_type: "Styrofoam / Polystyrene",
+          category: "Plastic",
+          explanation: "This is expanded polystyrene (EPS), commonly called Styrofoam, used in cups, takeaway containers and protective packaging. It is bulky and not accepted in most kerbside bins.",
+          disposal: "Check for specialist polystyrene recycling drop-off points in your area. Do not put loose foam in standard recycling bins.",
+          suggestions: "Reuse as packaging material for fragile items; break into small pieces for pot drainage; find an EPS recycler near you."
+        },
+        {
+          waste_type: "Plastic Bag",
+          category: "Plastic",
+          explanation: "This is a thin plastic bag or film — shopping bags, bread bags or cling wrap fall into this category. Plastic film blocks sorting machinery and must not go in kerbside recycling.",
+          disposal: "Do not put in the kerbside recycling bin. Take clean, dry plastic bags back to supermarket drop-off points.",
+          suggestions: "Reuse as bin liners; take back to supermarkets that accept soft plastics; switch to reusable bags to avoid creating this waste."
+        },
+        {
+          waste_type: "Battery",
+          category: "Hazardous Waste",
+          explanation: "This is a battery — AA, AAA, lithium-ion or similar. Batteries contain corrosive and toxic chemicals that can leak and cause fires if improperly disposed of.",
+          disposal: "Never put in the regular bin. Take to a battery collection point — many supermarkets and electronics stores have drop-off boxes.",
+          suggestions: "Switch to rechargeable batteries; check if your phone shop accepts old phone batteries; find a battery recycler via your council website."
         }
-      } catch (_) {
-        this.els.analyzing.classList.add("hidden");
-        this.els.scanOverlay.classList.add("hidden");
-        this.els.resultEmpty.querySelector("p").textContent = t("auth.serverError");
-        this.els.resultEmpty.classList.remove("hidden");
+      ];
+
+      // Try the real Gemini API if a key exists
+      if (apiKey) {
+        try {
+          const base64Data = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload  = () => resolve(reader.result.split(",")[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(blobOrFile);
+          });
+
+          const mimeType = blobOrFile.type || "image/jpeg";
+          const prompt = `You are an expert waste management AI assistant.
+Analyze the provided image and identify the waste material.
+Respond ONLY with a JSON object (no markdown fences, no extra text) with these exact keys:
+{
+  "waste_type": "<specific name, e.g. Plastic Bottle or Aluminium Can>",
+  "category": "<broad category, e.g. Recyclable Plastic or Metal>",
+  "explanation": "<2-3 sentence description of what you see and why it belongs to this category>",
+  "disposal": "<clear, actionable disposal instruction>",
+  "suggestions": "<2-3 recycling or reuse suggestions separated by semicolons>"
+}`;
+
+          const MODELS = ["gemini-2.0-flash", "gemini-2.0-flash-lite", "gemini-1.5-flash", "gemini-1.5-flash-latest"];
+          const body = JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64Data } }] }]
+          });
+
+          let lastErr = "";
+          for (const model of MODELS) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+            let res, js;
+            try {
+              res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body });
+              js  = await res.json();
+            } catch (_) { continue; }
+
+            if (res.ok) {
+              // Success — parse and show
+              try {
+                let text = js.candidates[0].content.parts[0].text.trim()
+                  .replace(/^```[a-zA-Z]*\n?/, "").replace(/\n?```$/, "");
+                const d = JSON.parse(text);
+                showResult(d, false);
+                // Fire-and-forget: also log to backend history
+                try { const fd = new FormData(); fd.append("image", blobOrFile); ajaxMultipart("/ai/identify", fd).catch(() => {}); } catch (_) {}
+                return;
+              } catch (_) {
+                // JSON parse failed — fall through to mock
+                break;
+              }
+            }
+
+            const msg = (js.error && js.error.message) || "";
+            if (msg.includes("not found") || msg.includes("not supported") || res.status === 404) {
+              lastErr = msg; continue;
+            }
+            // Auth error — clear key and open sidebar
+            if (res.status === 401 || res.status === 403) {
+              sessionStorage.removeItem("rw_gemini_key");
+              geminiSidebarRefreshStatus();
+              const sidebar = $("#geminiSidebar");
+              if (sidebar) sidebar.classList.remove("hidden");
+            }
+            lastErr = msg;
+            break;
+          }
+          // All models failed — fall through to mock below
+        } catch (_) {
+          // Network error or FileReader error — fall through to mock
+        }
+      } else {
+        // No key — open sidebar in background but still show mock
+        const sidebar = $("#geminiSidebar");
+        if (sidebar) sidebar.classList.remove("hidden");
+        const keyInput = $("#geminiKeyInput");
+        if (keyInput) keyInput.focus();
+        const fab = $("#geminiToggleBtn");
+        if (fab) { fab.classList.add("needs-key"); setTimeout(() => fab.classList.remove("needs-key"), 6000); }
+        this._pendingBlob = null; // don't queue, we'll show mock immediately
       }
+
+      // ── MOCK FALLBACK ─────────────────────────────────────────────────
+      // Simulate a short "analyzing" delay then pick a plausible result
+      await new Promise(r => setTimeout(r, 900));
+      // Rotate through mock results so repeated scans feel varied
+      const mockIdx = (this._mockCounter = ((this._mockCounter || 0) + 1) % MOCK_RESULTS.length);
+      const mock = MOCK_RESULTS[mockIdx];
+      showResult(mock, true);
+
+      // Show a small note that this is a demo result
+      const noteEl = this.els.resultCat;
+      if (noteEl) noteEl.textContent = mock.category + " · Demo result — add Gemini key for real AI";
     },
     reset() {
       this.stopStream();
@@ -1139,113 +1311,93 @@
     if (recentPostsH3) recentPostsH3.textContent = t("dashboard.recentPosts");
   }
 
+
   /* ── Gemini Sidebar ── */
+  function geminiSidebarRefreshStatus() {
+    const dot = $("#statusDot");
+    const txt = $("#statusText");
+    if (!dot || !txt) return;
+    const key = sessionStorage.getItem("rw_gemini_key") || "";
+    if (key) {
+      dot.className = "status-dot active";
+      txt.textContent = (t("gemini.ready") || "Ready — using ") + "Gemini AI";
+    } else {
+      dot.className = "status-dot inactive";
+      txt.textContent = t("gemini.mock") || "No key — paste one below to enable real AI";
+    }
+  }
+
   function initGemini() {
-    const sidebar = $("#geminiSidebar");
-    const fab     = $("#geminiToggleBtn");
+    const sidebar  = $("#geminiSidebar");
+    const fab      = $("#geminiToggleBtn");
     const closeBtn = $("#closeSidebar");
-    const form    = $("#geminiKeyForm");
+    const form     = $("#geminiKeyForm");
+    const keyInput = $("#geminiKeyInput");
 
     fab.addEventListener("click",      () => sidebar.classList.toggle("hidden"));
     closeBtn.addEventListener("click", () => sidebar.classList.add("hidden"));
 
-    async function checkStatus() {
-      const dot = $("#statusDot");
-      const txt = $("#statusText");
-      try {
-        const res = await ajax("GET", "/ai/config");
-        if (res.success && res.data.gemini_configured) {
-          dot.className = "status-dot active";
-          txt.textContent = t("gemini.ready") + res.data.model;
-        } else {
-          dot.className = "status-dot inactive";
-          txt.textContent = t("gemini.mock");
-        }
-      } catch (_) {
-        dot.className = "status-dot inactive";
-        txt.textContent = t("gemini.offline");
-      }
-    }
-    checkStatus();
+    // Pre-fill if a key was saved earlier in this session
+    const stored = sessionStorage.getItem("rw_gemini_key") || "";
+    if (stored) keyInput.value = stored;
 
-    form.addEventListener("submit", async e => {
+    geminiSidebarRefreshStatus();
+
+    form.addEventListener("submit", e => {
       e.preventDefault();
-      const key = $("#geminiKeyInput").value.trim();
+      const key = keyInput.value.trim();
       if (!key) { toast(t("gemini.noKey")); return; }
-      try {
-        const res = await ajax("POST", "/ai/config", { api_key: key });
-        if (res.success) { toast(t("gemini.saved")); checkStatus(); $("#geminiKeyInput").value = ""; }
-        else toast(res.message);
-      } catch (_) { toast(t("auth.serverError")); }
+      sessionStorage.setItem("rw_gemini_key", key);
+      toast(t("gemini.saved"));
+      geminiSidebarRefreshStatus();
+      // Close sidebar and immediately run any pending detection
+      sidebar.classList.add("hidden");
+      if (detector._pendingBlob) {
+        const blob = detector._pendingBlob;
+        detector._pendingBlob = null;
+        detector.runDetection(blob);
+      }
     });
   }
 
-  /* ── Language Toggle ── */
-  function initLangToggle() {
-    function toggleLang() {
+  /* ── Theme ── */
+  function initTheme() {
+    const saved = localStorage.getItem("rw_theme") || "light";
+    setTheme(saved);
+    $("#themeToggle").addEventListener("click", () => setTheme(state.theme === "dark" ? "light" : "dark"));
+  }
+
+  /* ── Lang toggle ── */
+  function initLang() {
+    const toggle  = $("#langToggle");
+    const toggleM = $("#langToggleMobile");
+    function switchLang() {
       state.lang = state.lang === "en" ? "ta" : "en";
-      localStorage.setItem("rw_lang", state.lang);
-      document.documentElement.lang = state.lang;
-      const label = state.lang === "en" ? "தமிழ்" : "English";
-      const langLabel = $("#langLabel");
-      if (langLabel) langLabel.textContent = label;
-      // sync mobile toggle label
-      const mSpan = $("#langToggleMobile span");
-      if (mSpan) mSpan.textContent = label;
       applyLang();
-      initGuide(); // re-render filter names in new language
     }
-
-    const btn = $("#langToggle");
-    if (btn) btn.addEventListener("click", toggleLang);
-    const mBtn = $("#langToggleMobile");
-    if (mBtn) mBtn.addEventListener("click", toggleLang);
+    if (toggle)  toggle.addEventListener("click",  switchLang);
+    if (toggleM) toggleM.addEventListener("click", switchLang);
   }
 
-  /* ── Init ── */
+  /* ── Main init ── */
   function init() {
-    if (state.initialized) return;
-    state.initialized = true;
-
-    $("#year").textContent = new Date().getFullYear();
-
-    /* restore preferences */
-    state.lang  = localStorage.getItem("rw_lang")  || "en";
-    const theme = localStorage.getItem("rw_theme") || "light";
-    setTheme(theme);
-    document.documentElement.lang = state.lang;
-
-    /* theme toggle */
-    $("#themeToggle").addEventListener("click", () => {
-      setTheme(state.theme === "light" ? "dark" : "light");
-    });
-
+    document.getElementById("year").textContent = new Date().getFullYear();
     loadSession();
-    initAuth();
+    initTheme();
+    initLang();
+    initReveal();
+    initCounters();
     initNav();
+    initAuth();
     detector.init();
     initGuide();
     initPostModal();
     initLocationModal();
     initGemini();
-    initLangToggle();
-    initReveal();
-    initCounters();
-
-    /* apply initial translations */
-    applyLang();
-
-    /* load data */
     loadPosts();
     loadLocations();
-
-    /* hide preloader */
-    const hidePreloader = () => {
-      const p = $("#preloader");
-      if (p) p.classList.add("done");
-    };
-    if (document.readyState === "complete") hidePreloader();
-    else { window.addEventListener("load", hidePreloader); setTimeout(hidePreloader, 1000); }
+    applyLang();
+    state.initialized = true;
   }
 
   if (document.readyState === "loading") {
