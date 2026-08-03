@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReWorth — Waste to Wealth</title>
+<meta name="description" content="AI-powered waste identification, recycling guide, and circular economy tools.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ── PRELOADER ── -->
+<div id="preloader" aria-hidden="true"><div class="preloader-ring"></div></div>
+<script>setTimeout(()=>{var p=document.getElementById("preloader");if(p)p.classList.add("done");},1000);</script>
+
+<!-- ── NAVBAR ── -->
+<header class="site-header" id="siteHeader">
+  <div class="nav-inner">
+    <a href="#home" class="brand">
+      <span class="brand-mark">♻</span>
+      <span class="brand-name">ReWorth</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#home"      class="nav-link">Home</a>
+      <a href="#detector"  class="nav-link">AI Detector</a>
+      <a href="#guide"     class="nav-link">Recycling Guide</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn" id="themeToggle" aria-label="Toggle dark mode">🌙</button>
+      <button class="lang-btn" id="langToggle" aria-label="Switch language">
+        🌐 <span id="langLabel">தமிழ்</span>
+      </button>
+      <button class="hamburger" id="hamburgerBtn" aria-label="Menu">☰</button>
+    </div>
+  </div>
+  <div class="mobile-drawer" id="mobileDrawer">
+    <a href="#home">Home</a>
+    <a href="#detector">AI Detector</a>
+    <a href="#guide">Recycling Guide</a>
+    <button class="lang-btn" id="langToggleMobile" style="margin-top:16px; width:100%; justify-content:center;">🌐 <span>தமிழ்</span></button>
+  </div>
+</header>
+
+<main>
+<!-- ══════════════════════════════════════════════════════════ HERO -->
+<section id="home" class="hero">
+  <div class="hero-bg-decor" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow">✦ AI-powered circular economy</div>
+      <h1 class="display">Turn Waste Into<br><span class="gradient-text">Wealth</span></h1>
+      <p class="hero-sub">Upload or capture a photo of any waste item. Our AI powered by Google Gemini identifies it, tells you how to recycle it, and suggests eco-friendly reuse ideas.</p>
+      <div class="hero-ctas">
+        <a href="#detector" class="btn btn-primary btn-lg">🔍 Detect Waste Now</a>
+        <a href="#guide"    class="btn btn-secondary btn-lg">📖 Recycling Guide</a>
+      </div>
+      <div class="hero-trust">
+        <div class="trust-item"><strong>AI-Powered</strong><span>Gemini Vision</span></div>
+        <div class="trust-divider"></div>
+        <div class="trust-item"><strong>10+</strong><span>Waste Categories</span></div>
+        <div class="trust-divider"></div>
+        <div class="trust-item"><strong>Free</strong><span>Always</span></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-card-stack">
+        <!-- Second Overlapping Card -->
+        <div class="hero-scan-card card-second">
+          <div class="scan-badge">🤖 AI Analysis</div>
+          <div class="scan-result-preview">
+            <div class="scan-icon">🥫</div>
+            <div class="scan-info">
+              <div class="scan-type">Soda Can</div>
+              <div class="scan-cat">Recyclable Metal</div>
+            </div>
+            <div class="scan-conf">98%</div>
+          </div>
+          <div class="scan-bar-row"><span>Recyclable</span><div class="scan-bar"><div class="scan-bar-fill" style="width:98%"></div></div></div>
+        </div>
+
+        <!-- First Card -->
+        <div class="hero-scan-card card-first">
+          <div class="scan-badge">🤖 AI Analysis</div>
+          <div class="scan-result-preview">
+            <div class="scan-icon">♻</div>
+            <div class="scan-info">
+              <div class="scan-type">Plastic Bottle</div>
+              <div class="scan-cat">Recyclable Plastic</div>
+            </div>
+            <div class="scan-conf">96%</div>
+          </div>
+          <div class="scan-bar-row"><span>Recyclable</span><div class="scan-bar"><div class="scan-bar-fill" style="width:96%"></div></div></div>
+        </div>
+
+        <div class="hero-float-tag tag-top">🌿 Eco Friendly</div>
+      </div>
+    </div>
+  </div>
+  <a href="#detector" class="scroll-cue" aria-label="Scroll">↓</a>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════ AI DETECTOR -->
+<section id="detector" class="section detector-section">
+  <div class="section-inner">
+    <div class="section-head reveal">
+      <div class="eyebrow">🤖 The main feature</div>
+      <h2 class="display">AI Waste Detector</h2>
+      <p class="section-sub">Upload or capture a photo — Gemini AI tells you exactly what it is and how to handle it.</p>
+    </div>
+    <div class="detector-card reveal">
+      <!-- left: upload -->
+      <div class="detector-col">
+        <div class="detector-frame" id="detectorFrame">
+          <video id="cameraVideo" autoplay playsinline muted class="hidden"></video>
+          <img  id="capturedImage" alt="Waste item" class="hidden">
+          <div class="detector-empty" id="detectorEmpty">
+            <div class="detector-empty-icon">📷</div>
+            <span>Upload or capture an image to identify waste</span>
+          </div>
+          <div class="detector-analyzing hidden" id="detectorAnalyzing">
+            <div class="spinner"></div>
+            <span>Analyzing with Gemini AI…</span>
+          </div>
+          <div class="scan-overlay hidden" id="scanOverlay">
+            <div class="scan-line-ai"></div>
+          </div>
+        </div>
+        <p class="detector-error hidden" id="detectorError">Camera blocked — upload a photo instead.</p>
+        <div class="detector-buttons">
+          <button class="btn btn-primary"           id="startCameraBtn">📷 Camera</button>
+          <button class="btn btn-primary hidden"    id="captureBtn">📸 Capture</button>
+          <button class="btn btn-secondary"         id="uploadBtn">⬆ Upload</button>
+          <button class="btn btn-ghost hidden"      id="retakeBtn">↺ Try Another</button>
+          <input type="file" id="fileInput" accept="image/*" class="hidden">
+        </div>
+        <canvas id="captureCanvas" class="hidden"></canvas>
+      </div>
+      <!-- right: result -->
+      <div class="detector-col">
+        <div class="result-empty" id="resultEmpty">
+          <div style="font-size:48px;margin-bottom:12px">♻</div>
+          <p>Your result will appear here once you upload or capture an image.</p>
+        </div>
+        <div class="result-panel hidden" id="resultPanel">
+          <div class="result-head">
+            <div class="result-icon" id="resultIcon">♻</div>
+            <div class="result-title-block">
+              <div class="result-label">Waste Type</div>
+              <div class="result-value" id="resultType">—</div>
+              <div class="result-cat"   id="resultCat">—</div>
+            </div>
+            <div class="result-badge" id="resultConf">—</div>
+          </div>
+          <div class="result-rows">
+            <div class="result-row">
+              <span class="rr-icon">🗑</span>
+              <div><div class="rr-label">Disposal Instructions</div><div class="rr-val" id="resultDisposal">—</div></div>
+            </div>
+            <div class="result-row">
+              <span class="rr-icon">♻</span>
+              <div><div class="rr-label">Recycling Suggestions</div><div class="rr-val" id="resultSuggestions">—</div></div>
+            </div>
+            <div class="result-row">
+              <span class="rr-icon">📝</span>
+              <div><div class="rr-label">Explanation</div><div class="rr-val" id="resultExplanation">—</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════ RECYCLING GUIDE -->
+<section id="guide" class="section guide-section">
+  <div class="section-inner">
+    <div class="section-head reveal">
+      <div class="eyebrow">📖 Know-how</div>
+      <h2 class="display">Recycling Guide</h2>
+      <p class="section-sub">Everything you need to know about every type of waste — from plastic to e-waste.</p>
+    </div>
+    <div class="guide-filters reveal" id="guideFilters"></div>
+    <div class="guide-grid" id="guideGrid"></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════ STATS BANNER -->
+<div class="stats-banner">
+  <div class="section-inner stats-grid">
+    <div class="stat-item"><div class="stat-num" data-count="10">0</div><div class="stat-label">Waste Categories</div></div>
+    <div class="stat-item"><div class="stat-num" data-count="100" data-suffix="%">0</div><div class="stat-label">Free to Use</div></div>
+    <div class="stat-item"><div class="stat-num" data-count="24" data-suffix="/7">0</div><div class="stat-label">AI Available</div></div>
+    <div class="stat-item"><div class="stat-num" data-count="1" data-suffix=" Planet">0</div><div class="stat-label">Worth Saving</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════ CTA -->
+<section class="cta-banner">
+  <div class="section-inner cta-inner">
+    <h3 class="display">Every piece of waste has value.<br>Let AI help you discover it.</h3>
+    <a href="#detector" class="btn btn-primary btn-lg">✦ Start Detecting</a>
+  </div>
+</section>
+
+</main>
+
+<!-- ── FOOTER ── -->
+<footer class="site-footer">
+  <div class="section-inner footer-grid">
+    <div>
+      <div class="brand"><span class="brand-mark">♻</span><span class="brand-name" style="color:#fff">ReWorth</span></div>
+      <p class="footer-tagline">Turn Today's Waste into Tomorrow's Wealth.</p>
+    </div>
+    <div>
+      <a href="#home">Home</a>
+      <a href="#detector">AI Detector</a>
+      <a href="#guide">Recycling Guide</a>
+    </div>
+  </div>
+  <div class="footer-bottom">© <span id="year"></span> ReWorth.</div>
+</footer>
+
+<button class="scroll-top hidden" id="scrollTopBtn" aria-label="Scroll to top">↑</button>
+
+<!-- ══════════════════════════════════════════════════ MODALS -->
+
+<!-- Gemini API Key Prompt Modal (shown when camera captures / file is uploaded and key is missing) -->
+<div class="modal-overlay hidden" id="geminiKeyModal">
+  <div class="modal">
+    <button class="modal-close" id="geminiModalClose">✕</button>
+    <h3 style="margin:0 0 12px; text-align:center;">🤖 Setup Gemini API Key</h3>
+    <p style="font-size:13.5px; color:var(--ink-soft); line-height:1.6; margin-bottom:16px; text-align:center;">
+      To identify this waste item and get recycling suggestions, paste your Google AI Studio API key below.
+    </p>
+    <form id="geminiModalForm">
+      <div class="form-field">
+        <label for="geminiModalKeyInput">API Key</label>
+        <input type="password" id="geminiModalKeyInput" placeholder="AIza…" required autocomplete="off">
+        <p class="field-hint" style="margin-top:4px;">
+          Get a free API key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" style="color:var(--blue-600); text-decoration:underline;">Google AI Studio</a>.
+        </p>
+      </div>
+      <p class="auth-error hidden" id="geminiModalError" style="margin-bottom:12px;"></p>
+      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:8px;">Save &amp; Analyze</button>
+    </form>
+    <p class="gemini-note" style="margin-top:16px; font-size:11px; text-align:center; color:var(--ink-faint);">
+      Your key is stored locally in your browser and is sent directly to Google's Gemini API.
+    </p>
+  </div>
+</div>
+
+<!-- Gemini FAB to configure/change API Key -->
+<button class="gemini-fab" id="geminiToggleBtn" title="Configure Gemini AI">🤖</button>
+
+<!-- Toast -->
+<div class="toast hidden" id="toast"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/script.js"></script>
+</body>
+</html>
